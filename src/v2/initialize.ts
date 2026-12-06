@@ -26,10 +26,13 @@ export const CLAUDE_LODY_V2_CAPABILITIES = {
   sessionArchive: LODY_SESSION_ARCHIVE_CAPABILITY,
 } as const satisfies LodyExtensionCapabilities;
 
-/** Whether the v2 client declared Lody extension metadata (`_meta.lody`) in `initialize`. */
+/** Whether the v2 client declared Lody extension metadata (`_meta.lody` or `_meta['ai.lody/*']`) in `initialize`. */
 export function isLodyClient(capabilities: v2.ClientCapabilities | null | undefined): boolean {
-  const lody = capabilities?._meta?.lody;
-  return typeof lody === "object" && lody !== null && !Array.isArray(lody);
+  const meta = capabilities?._meta;
+  if (typeof meta !== "object" || meta === null || Array.isArray(meta)) return false;
+  const lody = (meta as Record<string, unknown>).lody;
+  if (typeof lody === "object" && lody !== null && !Array.isArray(lody)) return true;
+  return Object.keys(meta).some((key) => key.startsWith("ai.lody/"));
 }
 
 /** Validates `_lody/rate_limits/get` request params. */

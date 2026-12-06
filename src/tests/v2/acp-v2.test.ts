@@ -14262,4 +14262,63 @@ describe("Lody v2 extensions", () => {
       )?.requestedSchema?.properties,
     ).not.toHaveProperty("question_0_note");
   });
+
+  it("publishes _meta.lody.modelCapabilities on session/options, session/new, and session/resume for Lody clients only", async () => {
+    const modelInfos = [
+      {
+        value: "claude-opus-4-6",
+        displayName: "Claude Opus 4.6",
+        description: "Flagship",
+        supportsEffort: true,
+        supportedEffortLevels: ["low", "high", "max"],
+        supportsFastMode: true,
+      },
+      {
+        value: "claude-haiku-4-5",
+        displayName: "Claude Haiku 4.5",
+        description: "Fast",
+        supportsEffort: false,
+        supportsFastMode: false,
+      },
+    ];
+    sdk.initializationResult = async () => ({ models: modelInfos });
+    const expectedMeta = {
+      lody: {
+        modelCapabilities: {
+          version: 1,
+          models: {
+            "claude-opus-4-6": { effortValues: ["low", "high", "max"], fastMode: true },
+            "claude-haiku-4-5": { fastMode: false },
+          },
+        },
+      },
+    };
+
+    const lodyClient = v2Client();
+    await lodyClient.app.connectWith(connectRouter(), async (agent) => {
+      await initializeV2(agent, LODY_CAPABILITIES);
+      const optionsRes = await agent.request(v2.methods.agent.session.options, { cwd });
+      expect(optionsRes._meta).toEqual(expectedMeta);
+
+      const newRes = await agent.request(v2.methods.agent.session.new, { cwd });
+      expect(newRes._meta).toEqual(expectedMeta);
+
+      const resumeRes = await agent.request(v2.methods.agent.session.resume, {
+        sessionId: newRes.sessionId,
+        cwd,
+      });
+      expect(resumeRes._meta).toEqual(expectedMeta);
+      await lodyClient.authUpdate(1);
+    });
+
+    const genericClient = v2Client();
+    await genericClient.app.connectWith(connectRouter(), async (agent) => {
+      await initializeV2(agent, {});
+      const optionsRes = await agent.request(v2.methods.agent.session.options, { cwd });
+      expect(optionsRes._meta).toBeUndefined();
+      const newRes = await agent.request(v2.methods.agent.session.new, { cwd });
+      expect(newRes._meta).toBeUndefined();
+      await genericClient.authUpdate(1);
+    });
+  });
 });
