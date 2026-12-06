@@ -877,6 +877,7 @@ class V2Agent implements AgentHandle, SessionConnection {
       configOptions: config.options(),
       // An omitted list means none, like an empty one.
       ...(commands.length > 0 ? { availableCommands: commands } : {}),
+      ...(this.lodyClient ? config.modelCapabilitiesMeta() : {}),
     });
     const listed = (commands: SessionCommands) =>
       commands.list().catch((error: unknown) => {
@@ -1088,6 +1089,7 @@ class V2Agent implements AgentHandle, SessionConnection {
   private async setupFields(session: V2Session): Promise<{
     configOptions: v2.SessionConfigOption[];
     availableCommands?: v2.AvailableCommand[];
+    _meta?: Record<string, unknown>;
   }> {
     const commands = await session.commands.list().catch((error: unknown) => {
       this.logger.error(`Session ${session.sessionId}: failed to read its commands`, error);
@@ -1103,6 +1105,7 @@ class V2Agent implements AgentHandle, SessionConnection {
       configOptions: session.config.options(),
       // An omitted list means none, like an empty one.
       ...(commands.length > 0 ? { availableCommands: commands } : {}),
+      ...(this.lodyClient ? session.config.modelCapabilitiesMeta() : {}),
     };
   }
 

@@ -52,6 +52,7 @@ import { DEFAULT_AGENT_ID } from "../session-config-ids.js";
 import {
   AGENT_CONFIG_ID,
   buildConfigOptions,
+  buildModelCapabilitiesMeta,
   configOptionValue,
   setSelectedModel,
   discoverCustomAgents,
@@ -324,6 +325,11 @@ export class SessionConfig {
   /** The options, in v2 form. */
   options(): v2.SessionConfigOption[] {
     return v2ConfigOptions(this.session.configOptions);
+  }
+
+  /** Per-model controls for Lody clients (`_meta.lody.modelCapabilities`). */
+  modelCapabilitiesMeta(): { _meta?: Record<string, unknown> } {
+    return buildModelCapabilitiesMeta(this.modelInfos);
   }
 
   /** The entries of the `model` option, for the `model` of a subagent's session. */
