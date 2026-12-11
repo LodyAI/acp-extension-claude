@@ -408,6 +408,21 @@ describe("provider updates preserve session configuration", { timeout: 10_000 },
     },
   );
 
+  it("recreates a resumed query when unchecked Auto approval routing changes", async () => {
+    const { sessionId } = await newSession({
+      claudeCode: { options: { askWhenAutoModeCannotCheck: false } },
+    });
+    const previous = agent.sessions[sessionId];
+    await agent.resumeSession({
+      sessionId,
+      cwd,
+      mcpServers: [],
+      _meta: { claudeCode: { options: { askWhenAutoModeCannotCheck: true } } },
+    });
+    expect(agent.sessions[sessionId]).not.toBe(previous);
+    expect(lastQuery().request.options.askWhenAutoModeCannotCheck).toBe(true);
+  });
+
   it("keeps Fast mode on while the current model hides the toggle", async () => {
     models = [MODELS[0], { ...MODELS[1], supportsFastMode: false }];
     const { sessionId } = await newSession();
